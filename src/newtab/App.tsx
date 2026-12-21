@@ -6,6 +6,8 @@ import { Board, Dialog, Dock, DRAG_LINK, Menu, Scene, SearchPalette, type Field,
 import * as I from './icons';
 
 type Toast = { text: string; undo?: () => Promise<void> } | null;
+const TOAST_MS = 6000;
+const TOAST_MIN_RESUME_MS = 2000;
 type DialogState = { title: string; fields: Field[]; submit: string; onSubmit: (v: Record<string, string>) => Promise<unknown> | void } | null;
 type MenuState = { x: number; y: number; items: MenuItem[] } | null;
 
@@ -38,6 +40,9 @@ export function App() {
   const [restoreAt, setRestoreAt] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const toastTimer = useRef<number | undefined>(undefined);
+  const toastLeft = useRef(0);
+  const toastStarted = useRef(0);
+  const toastHold = useRef({ hover: false, focus: false });
 
   const space = spaces.find((s) => s.id === spaceId) ?? spaces[0];
 
@@ -144,10 +149,29 @@ export function App() {
   };
 
   // ---- feedback ----
+  // The toast hides after TOAST_MS, but the timer pauses while the toast is hovered or focused
+  // so people have time to reach "Undo". On leave it resumes with whatever time was left.
+  const startToastTimer = (ms: number) => {
+    clearTimeout(toastTimer.current);
+    toastLeft.current = ms;
+    toastStarted.current = Date.now();
+    toastTimer.current = window.setTimeout(() => setToast(null), ms);
+  };
   const showToast = (t: Toast) => {
     setToast(t);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 6000);
+    toastHold.current = { hover: false, focus: false };
+    startToastTimer(TOAST_MS);
+  };
+  const holdToast = (why: 'hover' | 'focus', on: boolean) => {
+    const wasHeld = toastHold.current.hover || toastHold.current.focus;
+    toastHold.current = { ...toastHold.current, [why]: on };
+    const held = toastHold.current.hover || toastHold.current.focus;
+    if (held && !wasHeld) {
+      clearTimeout(toastTimer.current);
+      toastLeft.current -= Date.now() - toastStarted.current;
+    } else if (!held && wasHeld) {
+      startToastTimer(Math.max(toastLeft.current, TOAST_MIN_RESUME_MS));
+    }
   };
   const remember = (boardId: string) => chrome.storage.local.set({ lastBoardId: boardId });
 
@@ -494,7 +518,17 @@ export function App() {
       </div>
 
       {toast && (
-        <div class="toast glass-strong" role="status" key={toast.text}>
+        <div
+          class="toast glass-strong"
+          role="status"
+          key={toast.text}
+          onMouseEnter={() => holdToast('hover', true)}
+          onMouseLeave={() => holdToast('hover', false)}
+          onFocusCapture={() => holdToast('focus', true)}
+          onBlurCapture={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) holdToast('focus', false);
+          }}
+        >
           <I.Check />
           <span>{toast.text}</span>
           {toast.undo && (
