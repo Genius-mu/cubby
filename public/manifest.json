@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Cubby – Bookmark Boards",
+  "short_name": "Cubby",
+  "version": "0.1.0",
+  "description": "Your bookmarks as beautiful boards on every new tab. Free, no account, saved in your own Chrome bookmarks.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Save to Cubby",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["bookmarks", "storage", "favicon", "contextMenus", "activeTab", "alarms"],
+  "commands": {
+    "quick-save": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Save the current page to Cubby"
+    }
+  }
+}
