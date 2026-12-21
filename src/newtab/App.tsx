@@ -429,6 +429,8 @@ export function App() {
                   await B.restoreSnapshot();
                   setRestoreAt(null);
                   boot();
+                  const { colors: c } = (await chrome.storage.sync.get('colors')) as { colors?: Record<string, string> };
+                  setColors(c ?? {});
                   showToast({ text: 'Your boards are back' });
                 }}
               >
