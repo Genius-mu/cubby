@@ -206,21 +206,41 @@ export async function purgeTrash() {
 
 // ---------- backups ----------
 
-type Snap = { title: string; url?: string; children?: Snap[] };
+// `id` is only kept in the local snapshot (not in exported files) so restore can carry board
+// colours over: colours are saved by bookmark ID, and restoring creates new IDs.
+type Snap = { id?: string; title: string; url?: string; children?: Snap[] };
 const strip = (n: Node): Snap => ({ title: n.title, url: n.url, children: n.children?.map(strip) });
+const stripWithIds = (n: Node): Snap => ({ id: n.id, title: n.title, url: n.url, children: n.children?.map(stripWithIds) });
 
 /** Saves a copy of the whole Cubby folder in local storage (taken daily by the background worker). */
 export async function snapshot() {
   const { rootId } = await stored('rootId');
   if (!rootId || !(await getNode(rootId))) return;
   const [sub] = await chrome.bookmarks.getSubTree(rootId);
-  await local.set({ snapshot: strip(sub), snapshotAt: Date.now() });
+  await local.set({ snapshot: stripWithIds(sub), snapshotAt: Date.now() });
 }
 
-async function rebuild(parentId: string, s: Snap) {
+/** Recreates a snapshot under parentId. Records old ID -> new ID in `ids` for nodes that had an ID saved. */
+async function rebuild(parentId: string, s: Snap, ids: Map<string, string>) {
   const made = await chrome.bookmarks.create({ parentId, title: s.title, url: s.url });
-  for (const c of s.children ?? []) await rebuild(made.id, c);
+  if (s.id) ids.set(s.id, made.id);
+  for (const c of s.children ?? []) await rebuild(made.id, c, ids);
   return made.id;
+}
+
+/** Copies each board colour from its old bookmark ID to the ID it got when restored. */
+async function carryColours(ids: Map<string, string>) {
+  const { colors } = (await chrome.storage.sync.get('colors')) as { colors?: Record<string, string> };
+  if (!colors) return;
+  const next = { ...colors };
+  let changed = false;
+  for (const [oldId, newId] of ids) {
+    if (colors[oldId]) {
+      next[newId] = colors[oldId];
+      changed = true;
+    }
+  }
+  if (changed) await chrome.storage.sync.set({ colors: next });
 }
 
 /** Recreates the Cubby folder from the last snapshot (used if someone deletes it by accident). */
@@ -228,8 +248,10 @@ export async function restoreSnapshot(): Promise<boolean> {
   const { snapshot: snap } = await stored('snapshot');
   if (!snap) return false;
   const { otherId } = await chromeRoots();
-  const id = await rebuild(otherId, snap);
+  const ids = new Map<string, string>();
+  const id = await rebuild(otherId, snap, ids);
   await local.set({ rootId: id, rootMissing: false, trash: [] });
+  await carryColours(ids);
   return true;
 }
 
