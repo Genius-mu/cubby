@@ -1,56 +1,70 @@
 <div align="center">
 
-<img src="public/icons/icon128.png" width="88" alt="Cubby logo" />
+<img src="public/icons/icon128.png" width="84" alt="Cubby logo" />
 
 # Cubby
 
-**Your bookmarks as beautiful boards on every new tab.**
-Free, open source, no account, and featherweight (~300 KB).
+### Your bookmarks as beautiful boards on every new tab.
 
-[Report a bug](https://github.com/Genius-mu/cubby/issues/new?template=bug_report.md) ·
-[Request a feature](https://github.com/Genius-mu/cubby/issues/new?template=feature_request.md) ·
-[Contribute](CONTRIBUTING.md)
+Free and open source · no account · no server · ~300 KB
 
-![License: MIT](https://img.shields.io/badge/license-MIT-white.svg)
-![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-white.svg)
-![PRs welcome](https://img.shields.io/badge/PRs-welcome-white.svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-111?style=flat-square)](LICENSE)
+[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-111?style=flat-square&logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/)
+[![Built with Preact](https://img.shields.io/badge/built%20with-Preact-111?style=flat-square&logo=preact)](https://preactjs.com)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-111?style=flat-square)](CONTRIBUTING.md)
+[![Good first issues](https://img.shields.io/github/issues/Genius-mu/cubby/good%20first%20issue?style=flat-square&color=111&label=good%20first%20issues)](https://github.com/Genius-mu/cubby/labels/good%20first%20issue)
 
-<!-- Add a screenshot: save one as docs/screenshot.png and it will show here -->
-<img src="docs/screenshot.png" alt="Cubby new tab with boards, a dock and a moving lake background" width="900" />
+<br />
+
+<img src="docs/screenshot.jpg" alt="Cubby's new tab: frosted dark boards of links (Daily, Dev, Design, Reading list) over a misty mountain lake" width="100%" />
+
+<br />
+
+[**Install**](#-install) · [**Features**](#-features) · [**Contribute**](#-contributing) · [**Roadmap**](#%EF%B8%8F-roadmap) · [**FAQ**](#-faq)
 
 </div>
 
 ---
 
-## Why Cubby?
+## ✨ Why Cubby?
 
-Most visual bookmark managers are heavy, ask you to sign up, and charge a
-monthly fee to sync. Cubby does the opposite:
+Most visual bookmark managers are heavy, make you sign up, and charge a monthly fee just to sync your own links. Cubby does the opposite.
 
-- **Your data stays yours.** Boards are stored in your real Chrome bookmarks
-  (`Other bookmarks → Cubby`). No servers, no account, nothing collected.
-- **Free sync.** Because it's just Chrome bookmarks, Chrome Sync copies
-  everything to your other devices for free.
-- **Light and fast.** ~300 KB, no web fonts, no frameworks heavier than
-  [Preact](https://preactjs.com). The page draws before you finish blinking.
-- **Nothing to import.** Your existing bookmarks bar shows up instantly in the
-  built-in **Chrome** space.
+| | **Cubby** | Typical visual bookmark apps |
+|---|---|---|
+| **Price** | Free, forever | Free tier + paid sync |
+| **Account** | None | Required |
+| **Where your links live** | Your own Chrome bookmarks | Their servers |
+| **Sync across devices** | Free, through Chrome Sync | Usually paid |
+| **Size** | ~300 KB | Often 10 MB+ |
+| **If you uninstall** | Your links stay in Chrome | Export, or lose them |
 
-## Features
+## 🚀 Features
 
-- 🗂️ **Spaces and boards:** organise links into Home, Work, School… each with its own boards
+**Organise**
+- 🗂️ **Spaces and boards:** group links into spaces (Home, Work, School…), each with its own boards
+- 🔖 **Chrome space:** your existing bookmarks bar appears as boards instantly, with nothing to import
 - ✋ **Drag and drop:** move links between boards, reorder boards, or drop links straight from any website
-- 🚀 **Mac-style dock:** pin your most-used sites at the bottom
-- 🔍 **Ctrl + K search** across all your bookmarks
-- ⚡ **Quick save:** toolbar popup, right-click → *Save to Cubby*, or `Alt + Shift + S`
+- 🚀 **Mac-style dock:** pin your most-used sites at the bottom, with hover magnification
+
+**Find and save fast**
+- 🔍 **Ctrl + K search** across *all* your bookmarks
+- ⚡ **Quick save:** toolbar popup, right-click → *Save to Cubby*, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>
+
+**Feels premium, stays light**
 - 🏞️ **Live nature background** with slow camera drift, parallax trees and rolling mist
-- 🔋 **Battery saver:** pauses motion when your battery is low or the tab is hidden
-- 🛟 **Safety nets:** undo after every delete, a 30-day *Recently deleted* folder, and daily automatic backups with one-click restore
-- ♿ Respects your system's *reduce motion* setting
+- 🖤 **Dark frosted-glass cards**, silver gradient text and smooth entrance animations
+- 🔋 **Battery saver:** motion pauses when your battery is low or the tab is in the background, and frosted glass switches off automatically on slower laptops
+- ♿ **Respects "reduce motion"** in your system settings
 
-## Install
+**Never lose a link**
+- ↩️ **Undo** after every delete
+- 🗑️ **Recently deleted** folder that keeps items for 30 days
+- 💾 **Daily automatic backup** with one-click restore if the Cubby folder is ever deleted, plus JSON export
 
-### From source (for now)
+## 📦 Install
+
+> 🛒 A one-click Chrome Web Store version is coming soon. For now, install from source in about 2 minutes:
 
 ```bash
 git clone https://github.com/Genius-mu/cubby.git
@@ -62,21 +76,36 @@ npm run build
 Then in Chrome:
 
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and choose the `dist` folder.
+2. Click **Load unpacked** and choose the **`dist`** folder.
 3. Open a new tab. 🎉
 
-> A one-click Chrome Web Store version is coming soon.
+> 💡 Cubby is built for Google Chrome. Other Chromium browsers (Edge, Brave, Arc) should work the same way but haven't been tested yet. Reports are welcome!
 
-## Development
+## ⌨️ Shortcuts
+
+| Shortcut | What it does |
+|---|---|
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> | Search all your bookmarks |
+| <kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Open result / open in a background tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Save the page you're on to Cubby (from any website) |
+| Right-click a space tab | Rename or delete the space |
+| Right-click a dock icon | Open, edit or unpin |
+
+You can change the save shortcut at `chrome://extensions/shortcuts`.
+
+## 🧑‍💻 Development
 
 ```bash
 npm run dev     # rebuilds dist/ every time you save
 npm run build   # type-check + production build
 ```
 
-After a rebuild, press **↻** on Cubby's card in `chrome://extensions` and open a new tab.
+After a rebuild, press **↻** on Cubby's card in `chrome://extensions`, then open a new tab.
 
-### Project structure
+**Tech stack:** [Preact](https://preactjs.com) · TypeScript · [Vite](https://vite.dev) · Chrome Manifest V3 · plain CSS (no UI libraries)
+
+<details>
+<summary><b>Project structure</b></summary>
 
 ```
 public/manifest.json     Chrome extension manifest (permissions, new tab, shortcut)
@@ -89,7 +118,12 @@ src/popup/               the toolbar "Save to Cubby" popup
 src/background.ts        right-click menu, keyboard shortcut, daily backups
 ```
 
-### How data is stored
+</details>
+
+<details>
+<summary><b>How your data is stored</b></summary>
+
+Everything is a normal Chrome bookmark folder, so you can see it in Chrome's bookmark manager (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>):
 
 ```
 Other bookmarks/
@@ -97,45 +131,84 @@ Other bookmarks/
     Dock/                 pinned sites in the dock
     Recently deleted/     soft-deleted items, removed after 30 days
     Home/                 a space
-      Inbox/              a board
+      Daily/              a board
         your links…
 ```
 
-Board colours and settings live in `chrome.storage`. Nothing ever leaves your browser.
+Board colours, settings and backups live in `chrome.storage`. Nothing ever leaves your browser.
 
-## Roadmap
+</details>
 
-Want to help? These are great places to start (look for the
-[`good first issue`](https://github.com/Genius-mu/cubby/labels/good%20first%20issue) label):
+## 🤝 Contributing
 
-- [ ] Real slow-motion nature **video** backgrounds (and a scene picker)
-- [ ] More scenes: beach, forest, desert, night sky
-- [ ] Colour picker for boards (instead of cycling)
-- [ ] Light theme
-- [ ] Import from LumiList / Toby / browser HTML exports
-- [ ] Keyboard navigation between boards and links
-- [ ] Nicer fallback icons for sites Chrome hasn't cached a favicon for
-- [ ] Translations
-- [ ] Firefox and Edge versions
-- [ ] Publish to the Chrome Web Store
+Cubby is a friendly first open-source project: small codebase, no backend, and a clear [contributing guide](CONTRIBUTING.md).
 
-## Contributing
+1. ⭐ Star the repo so others can find it
+2. 🟢 Pick an issue labelled [**good first issue**](https://github.com/Genius-mu/cubby/labels/good%20first%20issue) and comment that you're on it
+3. 🍴 Fork → branch → PR (the [guide](CONTRIBUTING.md) walks you through it)
 
-Contributions of all sizes are welcome: bug reports, design ideas, docs and code.
-Read the [contributing guide](CONTRIBUTING.md) to get set up in a few minutes.
+Not a coder? [Bug reports](https://github.com/Genius-mu/cubby/issues/new?template=bug_report.md), [ideas](https://github.com/Genius-mu/cubby/issues/new?template=feature_request.md), design feedback and new background scenes are just as valuable. Questions go in [Discussions](https://github.com/Genius-mu/cubby/discussions).
 
-## Privacy
+### Contributors
 
-Cubby has no server and collects no data. It only uses the permissions it needs:
-`bookmarks` (your boards), `storage` (settings and backups), `favicon` (site icons
-from Chrome's own cache), `contextMenus` and `activeTab` (quick save), and
-`alarms` (daily backup).
+<a href="https://github.com/Genius-mu/cubby/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Genius-mu/cubby" alt="Contributors" />
+</a>
 
-## Support the project
+## 🗺️ Roadmap
 
-Cubby is free and always will be. If it makes your new tab nicer, you can
-⭐ star the repo, share it with a friend, or <!-- add your link: --> buy me a coffee.
+See the full list in [Issues](https://github.com/Genius-mu/cubby/issues). Highlights:
 
-## License
+- [ ] 🎨 Colour picker for boards
+- [ ] 🔤 Nicer fallback icons for sites Chrome hasn't cached
+- [ ] ☀️ Light theme
+- [ ] ⌨️ Keyboard navigation between boards and links
+- [ ] 🏖️ Scene picker with more nature backgrounds, then real slow-motion video loops
+- [ ] 📥 Import from other bookmark apps and browser HTML exports
+- [ ] 🌍 Translations
+- [ ] 🦊 Firefox version
+- [ ] 🛒 Chrome Web Store release
+
+## ❓ FAQ
+
+<details>
+<summary><b>Where are my bookmarks actually saved?</b></summary>
+
+In your own Chrome bookmarks, under **Other bookmarks → Cubby**. Cubby has no server and no database of its own.
+</details>
+
+<details>
+<summary><b>Will my boards sync to my other computer?</b></summary>
+
+Yes, if you're signed in to Chrome with sync turned on. Chrome syncs bookmarks for free, and Cubby's boards are bookmarks. (Board colours are stored per device for now.)
+</details>
+
+<details>
+<summary><b>What happens if I uninstall Cubby?</b></summary>
+
+Your links stay in Chrome under *Other bookmarks → Cubby*. Reinstall and everything comes back.
+</details>
+
+<details>
+<summary><b>Does Cubby track me or collect data?</b></summary>
+
+No. There's no analytics, no server and no account. It only asks for the permissions it needs: `bookmarks` (your boards), `storage` (settings and backups), `favicon` (site icons from Chrome's own cache), `contextMenus` and `activeTab` (quick save), and `alarms` (daily backup).
+</details>
+
+<details>
+<summary><b>Will it slow down my laptop?</b></summary>
+
+It's designed not to. The whole extension is ~300 KB with no web fonts. The background pauses when the tab is hidden or your battery is low, and the expensive frosted-glass effect turns off automatically on slower machines. You can also switch on **Battery saver** for a still image.
+</details>
+
+## 💛 Support
+
+Cubby is free and always will be. If it makes your new tab nicer:
+
+- ⭐ **Star** the repo
+- 📣 **Share** it with a friend or on social media
+- 🐛 **Report** anything that feels off
+
+## 📄 License
 
 [MIT](LICENSE) © 2026 [Mustapha Adegbite](https://github.com/Genius-mu)
