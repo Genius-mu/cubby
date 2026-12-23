@@ -1,5 +1,5 @@
 // Service worker: right-click "Save to Cubby", the Alt+Shift+S shortcut, and daily backups.
-import { ensureRoot, quickSave, snapshot, purgeTrash, hostOf } from './lib/bookmarks';
+import { ensureRoot, quickSave, snapshot, purgeTrash, hostOf, RootMissingError } from './lib/bookmarks';
 
 const MENU_PAGE = 'cubby-save-page';
 const MENU_LINK = 'cubby-save-link';
@@ -9,7 +9,12 @@ chrome.runtime.onInstalled.addListener(async () => {
     chrome.contextMenus.create({ id: MENU_PAGE, title: 'Save this page to Cubby', contexts: ['page'] });
     chrome.contextMenus.create({ id: MENU_LINK, title: 'Save link to Cubby', contexts: ['link'] });
   });
-  await ensureRoot();
+  try {
+    await ensureRoot();
+  } catch (e) {
+    // Folder deleted and a backup exists: leave it for the new tab page to offer a restore (issue #16).
+    if (!(e instanceof RootMissingError)) throw e;
+  }
   await snapshot();
   chrome.alarms.create('cubby-daily', { periodInMinutes: 60 * 24 });
 });
@@ -24,11 +29,18 @@ chrome.alarms.onAlarm.addListener(async (a) => {
   await purgeTrash();
 });
 
-async function flash(tabId: number | undefined, ok: boolean) {
+async function flash(tabId: number | undefined, ok: boolean, why?: unknown) {
   if (tabId === undefined) return;
   await chrome.action.setBadgeBackgroundColor({ color: ok ? '#059669' : '#dc2626', tabId });
   await chrome.action.setBadgeText({ text: ok ? '✓' : '!', tabId });
-  setTimeout(() => chrome.action.setBadgeText({ text: '', tabId }), 2000);
+  if (why instanceof RootMissingError) {
+    // Explain the red "!" on hover: nothing was saved, and the boards can still be restored.
+    await chrome.action.setTitle({ title: 'Not saved: your Cubby folder was deleted. Open a new tab to restore it.', tabId });
+  }
+  setTimeout(() => {
+    chrome.action.setBadgeText({ text: '', tabId });
+    chrome.action.setTitle({ title: 'Save to Cubby', tabId });
+  }, why instanceof RootMissingError ? 6000 : 2000);
 }
 
 function saveable(url?: string) {
@@ -42,8 +54,8 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   try {
     await quickSave(url!, title);
     flash(tab?.id, true);
-  } catch {
-    flash(tab?.id, false);
+  } catch (e) {
+    flash(tab?.id, false, e);
   }
 });
 
@@ -54,8 +66,8 @@ chrome.commands.onCommand.addListener(async (cmd, tab) => {
   try {
     await quickSave(t!.url!, t!.title || hostOf(t!.url!));
     flash(t!.id, true);
-  } catch {
-    flash(t?.id, false);
+  } catch (e) {
+    flash(t?.id, false, e);
   }
 });
 

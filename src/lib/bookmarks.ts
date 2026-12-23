@@ -65,10 +65,26 @@ async function ensureChildFolder(parentId: string, title: string): Promise<strin
   return (await chrome.bookmarks.create({ parentId, title })).id;
 }
 
-/** Finds (or on first run creates) the Cubby folder and its special folders. */
-export async function ensureRoot(): Promise<Roots> {
+/** Thrown when the Cubby folder was deleted and a backup exists, so the user can choose to restore it. */
+export class RootMissingError extends Error {
+  constructor() {
+    super('The Cubby folder is missing. Open a new tab to restore it from the last backup.');
+    this.name = 'RootMissingError';
+  }
+}
+
+/**
+ * Finds (or on first run creates) the Cubby folder and its special folders.
+ *
+ * If the folder was deleted and a backup exists, this does NOT quietly create an empty
+ * replacement: that would hide the restore offer and the next daily snapshot would
+ * overwrite the good backup (issue #16). It throws RootMissingError instead, and the
+ * new tab page offers "Restore" or "Start fresh". Only `startFresh: true` (the user
+ * choosing "Start fresh") creates a new folder in that situation.
+ */
+export async function ensureRoot(opts: { startFresh?: boolean } = {}): Promise<Roots> {
   const { barId, otherId } = await chromeRoots();
-  const { rootId: saved } = await stored('rootId');
+  const { rootId: saved, rootMissing, snapshotAt } = await stored('rootId', 'rootMissing', 'snapshotAt');
   let root = saved ? await getNode(saved) : null;
 
   if (!root) {
@@ -77,6 +93,12 @@ export async function ensureRoot(): Promise<Roots> {
   }
   let firstRun = false;
   if (!root) {
+    // We had a folder before (or were told it was deleted) and there is a backup to restore.
+    const lost = !!snapshotAt && (!!rootMissing || !!saved);
+    if (lost && !opts.startFresh) {
+      await local.set({ rootMissing: true });
+      throw new RootMissingError();
+    }
     root = await chrome.bookmarks.create({ parentId: otherId, title: ROOT_TITLE });
     firstRun = true;
   }
@@ -88,6 +110,13 @@ export async function ensureRoot(): Promise<Roots> {
   }
   await local.set({ rootId: root.id, rootMissing: false });
   return { rootId: root.id, dockId, trashId, barId, otherId };
+}
+
+/** True when the Cubby folder is gone and the user hasn't chosen Restore or Start fresh yet. */
+export async function isRootMissing(): Promise<boolean> {
+  const { rootId, rootMissing } = await stored('rootId', 'rootMissing');
+  if (rootMissing) return true;
+  return !!rootId && !(await getNode(rootId));
 }
 
 export async function getSpaces(r: Roots): Promise<Space[]> {
@@ -189,8 +218,7 @@ export async function trash(r: Roots, id: string): Promise<() => Promise<void>> 
 
 /** Permanently removes items that have sat in "Recently deleted" for 30+ days. */
 export async function purgeTrash() {
-  const { rootId } = await stored('rootId');
-  if (!rootId || !(await getNode(rootId))) return;
+  if (await isRootMissing()) return;
   const r = await ensureRoot();
   const { trash: list = [] } = await stored('trash');
   const cutoff = Date.now() - TRASH_DAYS * 86400000;
@@ -214,8 +242,9 @@ const stripWithIds = (n: Node): Snap => ({ id: n.id, title: n.title, url: n.url,
 
 /** Saves a copy of the whole Cubby folder in local storage (taken daily by the background worker). */
 export async function snapshot() {
-  const { rootId } = await stored('rootId');
-  if (!rootId || !(await getNode(rootId))) return;
+  const { rootId, rootMissing } = await stored('rootId', 'rootMissing');
+  // Never back up while the folder is missing: the last good backup must survive (issue #16).
+  if (rootMissing || !rootId || !(await getNode(rootId))) return;
   const [sub] = await chrome.bookmarks.getSubTree(rootId);
   await local.set({ snapshot: stripWithIds(sub), snapshotAt: Date.now() });
 }
