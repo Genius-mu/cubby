@@ -13,13 +13,22 @@ function Popup() {
   const [target, setTarget] = useState('');
   const [roots, setRoots] = useState<B.Roots | null>(null);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     (async () => {
       const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
       setTab(t ?? null);
       setTitle(t?.title ?? '');
-      const r = await B.ensureRoot();
+      let r: B.Roots;
+      try {
+        r = await B.ensureRoot();
+      } catch (e) {
+        // The Cubby folder was deleted. Don't create an empty one here: the new tab page
+        // offers to restore it from the backup (issue #16).
+        if (e instanceof B.RootMissingError) return setMissing(true);
+        throw e;
+      }
       setRoots(r);
       const opts: Option[] = [];
       for (const s of await B.getSpaces(r)) {
@@ -53,7 +62,21 @@ function Popup() {
         <Logo size={24} />
         <strong>Save to Cubby</strong>
       </header>
-      {!canSave ? (
+      {missing ? (
+        <div class="note">
+          <p style={{ margin: '0 0 10px' }}>Your Cubby folder was deleted, so nothing can be saved right now. Your boards can still be restored from the last backup.</p>
+          <button
+            type="button"
+            class="primary"
+            onClick={() => {
+              chrome.tabs.create({});
+              window.close();
+            }}
+          >
+            Open a new tab to restore
+          </button>
+        </div>
+      ) : !canSave ? (
         <p class="note">This page can't be saved (browser pages like the new tab or settings aren't real links).</p>
       ) : (
         <form

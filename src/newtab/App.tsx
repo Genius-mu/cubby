@@ -78,24 +78,35 @@ export function App() {
     setReady(true);
   }, [roots, spaceId]);
 
-  const boot = useCallback(async () => {
-    const st = (await chrome.storage.local.get(['rootMissing', 'snapshot', 'snapshotAt', 'activeSpace', 'collapsed'])) as {
-      rootMissing?: boolean;
-      snapshot?: unknown;
-      snapshotAt?: number;
+  // Shows the "Restore your boards?" banner instead of the boards.
+  const showRestore = useCallback(async () => {
+    const { snapshotAt } = (await chrome.storage.local.get('snapshotAt')) as { snapshotAt?: number };
+    setRoots(null);
+    setSpaces([]);
+    setBoards([]);
+    setDock([]);
+    setRestoreAt(snapshotAt ?? Date.now());
+    setReady(true);
+  }, []);
+
+  const boot = useCallback(async (opts: { startFresh?: boolean } = {}) => {
+    const st = (await chrome.storage.local.get(['activeSpace', 'collapsed'])) as {
       activeSpace?: string;
       collapsed?: Record<string, boolean>;
     };
     setCollapsed(st.collapsed ?? {});
-    if (st.rootMissing && st.snapshot) {
-      setRestoreAt(st.snapshotAt ?? Date.now());
-      setReady(true);
-      return;
+    let r: Roots;
+    try {
+      r = await B.ensureRoot(opts);
+    } catch (e) {
+      // Folder deleted and a backup exists: let the user choose Restore or Start fresh.
+      if (e instanceof B.RootMissingError) return showRestore();
+      throw e;
     }
-    const r = await B.ensureRoot();
+    setRestoreAt(null);
     setRoots(r);
     await load(r, st.activeSpace);
-  }, [load]);
+  }, [load, showRestore]);
 
   useEffect(() => {
     boot();
@@ -122,12 +133,22 @@ export function App() {
     let t: number | undefined;
     const refresh = () => {
       clearTimeout(t);
-      t = window.setTimeout(() => load(), 120);
+      t = window.setTimeout(async () => {
+        // If the Cubby folder itself was deleted while this tab is open, the old IDs no
+        // longer exist and loading would throw. Check first, then show the restore banner
+        // (or rebuild) instead of leaving a broken page (issue #17).
+        if (await B.isRootMissing()) return boot();
+        try {
+          await load();
+        } catch {
+          boot();
+        }
+      }, 120);
     };
     const evs = [chrome.bookmarks.onCreated, chrome.bookmarks.onRemoved, chrome.bookmarks.onChanged, chrome.bookmarks.onMoved, chrome.bookmarks.onChildrenReordered];
     evs.forEach((ev) => ev.addListener(refresh as never));
     return () => evs.forEach((ev) => ev.removeListener(refresh as never));
-  }, [roots, load]);
+  }, [roots, load, boot]);
 
   // Keyboard: Ctrl+K or "/" opens search.
   useEffect(() => {
@@ -439,11 +460,7 @@ export function App() {
             <div class="dialog-actions">
               <button
                 class="btn ghost"
-                onClick={async () => {
-                  await chrome.storage.local.set({ rootMissing: false });
-                  setRestoreAt(null);
-                  boot();
-                }}
+                onClick={() => boot({ startFresh: true })}
               >
                 Start fresh
               </button>
@@ -451,8 +468,7 @@ export function App() {
                 class="btn primary"
                 onClick={async () => {
                   await B.restoreSnapshot();
-                  setRestoreAt(null);
-                  boot();
+                  await boot();
                   const { colors: c } = (await chrome.storage.sync.get('colors')) as { colors?: Record<string, string> };
                   setColors(c ?? {});
                   showToast({ text: 'Your boards are back' });
